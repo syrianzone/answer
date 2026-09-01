@@ -428,6 +428,7 @@ func (tc *TemplateController) QuestionInfo(ctx *gin.Context) {
 	}
 	siteInfo.Keywords = strings.ReplaceAll(strings.Trim(fmt.Sprint(tags), "[]"), " ", ",")
 	siteInfo.Title = fmt.Sprintf("%s - %s", detail.Title, siteInfo.General.Name)
+	siteInfo.OgImage = fmt.Sprintf("%s/og/questions/%s.png", siteInfo.General.SiteUrl, id)
 	tc.html(ctx, http.StatusOK, "question-detail.html", siteInfo, gin.H{
 		"id":              id,
 		"answerid":        answerid,
@@ -597,6 +598,12 @@ func (tc *TemplateController) html(ctx *gin.Context, code int, tpl string, siteI
 		data["title"] = siteInfo.General.Name
 	}
 	data["description"] = siteInfo.Description
+	data["ogImage"] = siteInfo.General.SiteUrl + "/og/site.png"
+	if siteInfo.OgImage != "" {
+		data["ogImage"] = siteInfo.OgImage
+	}
+	data["ogImageAlt"] = data["title"]
+	data["ogLocale"] = siteInfo.Interface.Language
 	data["language"] = handler.GetLangByCtx(ctx)
 	data["timezone"] = siteInfo.Interface.TimeZone
 	language := strings.ReplaceAll(siteInfo.Interface.Language, "_", "-")
