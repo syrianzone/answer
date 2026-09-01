@@ -394,6 +394,7 @@ type TemplateSiteInfoResp struct {
 	JsonLD        string
 	Keywords      string
 	Description   string
+	OgImage       string
 }
 
 // UpdateSMTPConfigReq get smtp config request
