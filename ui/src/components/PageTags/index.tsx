@@ -21,8 +21,13 @@ import { FC, useEffect, useLayoutEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 
 import { REACT_BASE_PATH } from '@/router/alias';
-import { brandingStore, pageTagStore, siteInfoStore } from '@/stores';
-import { getCurrentLang } from '@/utils/localize';
+import {
+  brandingStore,
+  interfaceStore,
+  pageTagStore,
+  siteInfoStore,
+} from '@/stores';
+import { getCurrentLang, setupHtmlDirection } from '@/utils/localize';
 
 const doInsertCustomCSS = !document.querySelector('link[href*="custom.css"]');
 
@@ -33,7 +38,10 @@ const Index: FC = () => {
   );
   const appVersion = siteInfoStore((_) => _.version);
   const hashVersion = siteInfoStore((_) => _.revision);
-  const siteName = siteInfoStore((_) => _.siteInfo).name;
+  const { name: siteName, site_url: siteUrl } = siteInfoStore(
+    (_) => _.siteInfo,
+  );
+  const interfaceLang = interfaceStore((_) => _.interface.language);
   const setAppGenerator = () => {
     if (!appVersion) {
       return;
@@ -57,17 +65,17 @@ const Index: FC = () => {
   const currentLang = getCurrentLang();
   const setDocLang = () => {
     if (currentLang) {
-      document.documentElement.setAttribute(
-        'lang',
-        currentLang.replace('_', '-'),
-      );
+      // keeps lang and dir in step with the i18n listener in utils/localize
+      setupHtmlDirection(currentLang);
     }
   };
   // properties used for social media tags
   const openGraphType = 'website';
-  const twitterType = 'summary';
+  const twitterType = 'summary_large_image';
   const { href } = window.location;
   const { hostname } = new URL(href);
+  // server-rendered link-preview card; per-question cards are SSR-only
+  const ogImage = `${siteUrl || window.location.origin}/og/site.png`;
 
   useEffect(() => {
     setDocLang();
@@ -98,22 +106,24 @@ const Index: FC = () => {
       )}
       {/* Social media meta share tags start here */}
       <meta property="og:type" content={openGraphType} />
-      <meta property="og:title" name="twitter:title" content={pageTitle} />
+      <meta property="og:title" content={pageTitle} />
       <meta property="og:site_name" content={siteName} />
       <meta property="og:url" content={href} />
+      {interfaceLang && <meta property="og:locale" content={interfaceLang} />}
       {description && <meta property="og:description" content={description} />}
       <meta
         property="og:image"
         itemProp="image primaryImageOfPage"
-        content={square_icon || favicon || '/favicon.ico'}
+        content={ogImage}
       />
+      <meta property="og:image:type" content="image/png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
       <meta name="twitter:card" content={twitterType} />
       <meta name="twitter:domain" content={hostname} />
+      <meta name="twitter:title" content={pageTitle} />
       {description && <meta name="twitter:description" content={description} />}
-      <meta
-        name="twitter:image"
-        content={square_icon || favicon || '/favicon.ico'}
-      />
+      <meta name="twitter:image" content={ogImage} />
       {/* Social media meta share tags end here */}
     </Helmet>
   );
