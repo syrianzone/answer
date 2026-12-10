@@ -30,17 +30,24 @@
   max-width: 208px;
   .nav-link {
     color: var(--an-side-nav-link);
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
   .nav-link:focus-visible {
-    box-shadow: none;
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bs-focus-ring-color);
   }
   .nav-link:hover {
     color: var(--an-side-nav-link-hover-color);
-    background-color: var(--bs-gray-100);
+    background-color: var(--madar-muted);
   }
   .nav-link.active {
-    color: var(--an-side-nav-link-hover-color);
-    background-color: var(--bs-gray-200);
+    color: var(--madar-primary);
+    background-color: var(--madar-accent);
+    font-weight: 600;
   }
 }
 

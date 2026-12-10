@@ -324,10 +324,7 @@ func (req *UpdateUserInterfaceRequest) Check() (errFields []*validator.FormError
 	if !translator.CheckLanguageIsValid(req.Language) {
 		return nil, errors.BadRequest(reason.LangNotFound)
 	}
-	if req.ColorScheme != constant.ColorSchemeDefault &&
-		req.ColorScheme != constant.ColorSchemeLight &&
-		req.ColorScheme != constant.ColorSchemeDark &&
-		req.ColorScheme != constant.ColorSchemeSystem {
+	if !constant.IsColorScheme(req.ColorScheme) {
 		req.ColorScheme = constant.ColorSchemeDefault
 	}
 	return nil, nil

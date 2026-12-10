@@ -57,7 +57,7 @@ install-ui-packages:
 	@corepack prepare pnpm@9.7.0 --activate
 
 ui:
-	@cd ui && pnpm pre-install && pnpm build && cd -
+	@cd ui && pnpm pre-install && pnpm build && test -s build/index.html && cd -
 
 lint: generate $(GOLANGCI)
 	@bash ./script/check-asf-header.sh

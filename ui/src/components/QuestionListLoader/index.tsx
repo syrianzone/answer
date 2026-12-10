@@ -30,6 +30,7 @@ const Index: FC<Props> = ({ count = 10 }) => {
     <>
       {list.map((v) => (
         <ListGroupItem
+          as="li"
           className="bg-transparent py-3 px-2 border-start-0 border-end-0 placeholder-glow"
           key={v}>
           <div

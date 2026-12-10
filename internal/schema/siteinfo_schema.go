@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"net/mail"
 	"net/url"
-	"path/filepath"
 	"strings"
 
 	"github.com/apache/answer/internal/base/constant"
@@ -448,40 +447,8 @@ type GetManifestJsonResp struct {
 
 type ManifestJsonIcon struct {
 	Src   string `json:"src"`
-	Sizes string `json:"sizes"`
-	Type  string `json:"type"`
-}
-
-func CreateManifestJsonIcons(icon string) []ManifestJsonIcon {
-	ext := filepath.Ext(icon)
-	if ext == "" {
-		ext = "png"
-	} else {
-		ext = strings.ToLower(ext[1:])
-	}
-	iconType := fmt.Sprintf("image/%s", ext)
-	return []ManifestJsonIcon{
-		{
-			Src:   icon,
-			Sizes: "16x16",
-			Type:  iconType,
-		},
-		{
-			Src:   icon,
-			Sizes: "32x32",
-			Type:  iconType,
-		},
-		{
-			Src:   icon,
-			Sizes: "48x48",
-			Type:  iconType,
-		},
-		{
-			Src:   icon,
-			Sizes: "128x128",
-			Type:  iconType,
-		},
-	}
+	Sizes string `json:"sizes,omitempty"`
+	Type  string `json:"type,omitempty"`
 }
 
 const (

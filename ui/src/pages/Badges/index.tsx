@@ -38,18 +38,25 @@ const Index = () => {
       <h3 className="mb-4">{t('title')}</h3>
       {badgesList?.map((item) => {
         return (
-          <div key={item.group_name} className="mb-4">
-            <h5 className="mb-4">{item.group_name}</h5>
-            <Row>
+          <section key={item.group_name} className="mb-4 pb-2">
+            <div className="d-flex align-items-center justify-content-between border-bottom pb-2 mb-3">
+              <h5 className="mb-0">{item.group_name}</h5>
+              {item.badges?.length ? (
+                <span className="badges-group-count small text-secondary">
+                  {item.badges.length}
+                </span>
+              ) : null}
+            </div>
+            <Row className="g-3">
               {item.badges?.map((badge) => {
                 return (
-                  <Col sm={6} md={4} lg={3} key={badge.id} className="mb-4">
+                  <Col xs={6} sm={6} md={4} lg={3} key={badge.id}>
                     <CardBadge data={badge} showAwardedCount />
                   </Col>
                 );
               })}
             </Row>
-          </div>
+          </section>
         );
       })}
     </div>

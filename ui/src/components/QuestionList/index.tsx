@@ -140,7 +140,7 @@ const QuestionList: FC<Props> = ({
           </div>
         </div>
       </div>
-      <ListGroup className="rounded-0">
+      <ListGroup as="ul" className="rounded-0">
         {isSkeletonShow ? (
           <QuestionListLoader />
         ) : (

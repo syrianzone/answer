@@ -19,6 +19,7 @@
 
 import i18next from 'i18next';
 
+import { appearanceDefaults, getAppearance } from '@/common/appearance';
 import pattern from '@/common/pattern';
 import { USER_AGENT_NAMES } from '@/common/constants';
 import type * as Type from '@/common/interface';
@@ -272,18 +273,31 @@ function getUaType() {
   return null;
 }
 
-function changeTheme(mode: 'default' | 'light' | 'dark' | 'system') {
-  const htmlTag = document.querySelector('html') as HTMLHtmlElement;
-  if (mode === 'system') {
-    const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+let systemAppearance: MediaQueryList | undefined;
 
-    if (systemThemeQuery.matches) {
-      htmlTag.setAttribute('data-bs-theme', 'dark');
-    } else {
-      htmlTag.setAttribute('data-bs-theme', 'light');
-    }
+function applyAppearance(theme: ReturnType<typeof getAppearance>) {
+  const html = document.documentElement;
+  html.dataset.theme = theme?.id ?? appearanceDefaults.light;
+  const scheme = theme?.isDark ? 'dark' : 'light';
+  html.dataset.bsTheme = scheme;
+  html.dataset.scheme = scheme;
+}
+
+function followSystemAppearance() {
+  const scheme = systemAppearance?.matches ? 'dark' : 'light';
+  applyAppearance(getAppearance(appearanceDefaults[scheme]));
+}
+
+function changeTheme(mode: string) {
+  systemAppearance ||= window.matchMedia('(prefers-color-scheme: dark)');
+  systemAppearance.removeEventListener('change', followSystemAppearance);
+  const requested = getAppearance(mode);
+
+  if (!requested || requested.id === 'system') {
+    systemAppearance.addEventListener('change', followSystemAppearance);
+    followSystemAppearance();
   } else {
-    htmlTag.setAttribute('data-bs-theme', mode);
+    applyAppearance(requested);
   }
 }
 
