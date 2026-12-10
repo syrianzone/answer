@@ -700,8 +700,8 @@ export const SYSTEM_AVATAR_OPTIONS = [
 
 export const TAG_SLUG_NAME_MAX_LENGTH = 35;
 
-// Reseda Green — hsl(105, 15.2%, 36.1%), matches the syrianzone primary
-export const DEFAULT_THEME_COLOR = '#556A4E';
+export const DEFAULT_THEME_COLOR = '#3443A3';
+export const LEGACY_THEME_COLOR = '#556A4E';
 
 export const SUSPENSE_USER_TIME = [
   {

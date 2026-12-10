@@ -25,9 +25,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" />
     <meta name="generator" content="Answer - https://github.com/apache/answer">
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@300..700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="%PUBLIC_URL%/static/assets/brand-fonts.css" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico?v=rounded" data-rh="true" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/static/assets/app-icon-192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
   </head>
   <body>
@@ -55,7 +55,7 @@
             right: 0;
             bottom: 0;
             left: 0;
-            background-color: white;
+            background-color: var(--madar-background, #f7f6f1);
             z-index: 9999;
           }
           #spin-container {
@@ -72,7 +72,7 @@
             vertical-align: -.125em;
             border: .25rem solid currentColor;
             border-right-color: transparent;
-            color: rgba(108, 117, 125, .75);
+            color: var(--madar-primary, #3443a3);
             border-radius: 50%;
             animation: 0.75s linear infinite _doc-spin;
           }

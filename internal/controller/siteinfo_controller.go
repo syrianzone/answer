@@ -152,24 +152,26 @@ func (sc *SiteInfoController) GetSiteLegalInfo(ctx *gin.Context) {
 
 // GetManifestJson get manifest.json
 func (sc *SiteInfoController) GetManifestJson(ctx *gin.Context) {
-	favicon := "favicon.ico"
 	resp := &schema.GetManifestJsonResp{
 		ManifestVersion: 3,
 		Version:         constant.Version,
 		Revision:        constant.Revision,
 		ShortName:       "Answer",
 		Name:            "answer.apache.org",
-		Icons:           schema.CreateManifestJsonIcons(favicon),
+		Icons: []schema.ManifestJsonIcon{
+			{Src: "static/assets/app-icon-192.png", Sizes: "192x192", Type: "image/png"},
+			{Src: "static/assets/app-icon-512.png", Sizes: "512x512", Type: "image/png"},
+		},
 		StartUrl:        ".",
 		Display:         "standalone",
-		ThemeColor:      "#000000",
-		BackgroundColor: "#ffffff",
+		ThemeColor:      "#3443a3",
+		BackgroundColor: "#f7f6f1",
 	}
 	branding, err := sc.siteInfoService.GetSiteBranding(ctx)
 	if err != nil {
 		log.Error(err)
 	} else if len(branding.Favicon) > 0 {
-		resp.Icons = schema.CreateManifestJsonIcons(branding.Favicon)
+		resp.Icons = append(resp.Icons, schema.ManifestJsonIcon{Src: branding.Favicon})
 	}
 	siteGeneral, err := sc.siteInfoService.GetSiteGeneral(ctx)
 	if err != nil {

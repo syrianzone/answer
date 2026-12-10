@@ -138,23 +138,37 @@ const BadgeModal: FC<BadgeModalProps> = ({ badge, visible }) => {
       confirmBtnVariant="primary"
       scrollable={false}>
       {badge && (
-        <div className="text-center">
-          {badge.icon?.startsWith('http') ? (
-            <img src={badge.icon} width={96} height={96} alt={badge.name} />
-          ) : (
-            <Icon
-              name={badge.icon}
-              size="96px"
-              className={classNames(
-                'lh-1',
-                badge.level === 1 && 'bronze',
-                badge.level === 2 && 'silver',
-                badge.level === 3 && 'gold',
-              )}
-            />
-          )}
-          <h5 className="mt-3">{badge?.name}</h5>
-          <p>{t('content')}</p>
+        <div className="text-center py-2">
+          <div
+            className={classNames(
+              'badge-medallion badge-medallion--lg mx-auto',
+              badge.level === 1 && 'badge-medallion--bronze',
+              badge.level === 2 && 'badge-medallion--silver',
+              badge.level === 3 && 'badge-medallion--gold',
+            )}>
+            {badge.icon?.startsWith('http') ? (
+              <img
+                src={badge.icon}
+                width={56}
+                height={56}
+                alt={badge.name}
+                className="badge-medallion-img"
+              />
+            ) : (
+              <Icon
+                name={badge.icon}
+                size="44px"
+                className={classNames(
+                  'lh-1 badge-medallion-icon',
+                  badge.level === 1 && 'bronze',
+                  badge.level === 2 && 'silver',
+                  badge.level === 3 && 'gold',
+                )}
+              />
+            )}
+          </div>
+          <h5 className="mt-3 mb-2">{badge?.name}</h5>
+          <p className="text-secondary mb-0">{t('content')}</p>
         </div>
       )}
     </Modal>
