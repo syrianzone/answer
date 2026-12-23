@@ -28,6 +28,8 @@ const doInsertCustomCSS = !document.querySelector('link[href*="custom.css"]');
 
 const Index: FC = () => {
   const { favicon, square_icon } = brandingStore((state) => state.branding);
+  const appIcon =
+    square_icon || `${REACT_BASE_PATH}/static/assets/app-icon-192.png`;
   const { pageTitle, keywords, description } = pageTagStore(
     (state) => state.items,
   );
@@ -82,11 +84,11 @@ const Index: FC = () => {
     <Helmet>
       <link
         rel="icon"
-        type="image/png"
-        href={favicon || square_icon || `${REACT_BASE_PATH}/favicon.ico`}
+        href={
+          favicon || square_icon || `${REACT_BASE_PATH}/favicon.ico?v=rounded`
+        }
       />
-      <link rel="icon" type="image/png" sizes="192x192" href={square_icon} />
-      <link rel="apple-touch-icon" type="image/png" href={square_icon} />
+      <link rel="apple-touch-icon" type="image/png" href={appIcon} />
       <title>{pageTitle}</title>
       {keywords && <meta name="keywords" content={keywords} />}
       {description && <meta name="description" content={description} />}
@@ -105,15 +107,12 @@ const Index: FC = () => {
       <meta
         property="og:image"
         itemProp="image primaryImageOfPage"
-        content={square_icon || favicon || '/favicon.ico'}
+        content={square_icon || favicon || appIcon}
       />
       <meta name="twitter:card" content={twitterType} />
       <meta name="twitter:domain" content={hostname} />
       {description && <meta name="twitter:description" content={description} />}
-      <meta
-        name="twitter:image"
-        content={square_icon || favicon || '/favicon.ico'}
-      />
+      <meta name="twitter:image" content={square_icon || favicon || appIcon} />
       {/* Social media meta share tags end here */}
     </Helmet>
   );

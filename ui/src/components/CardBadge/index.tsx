@@ -44,15 +44,25 @@ const Index: FC<IProps> = ({
   urlSearchParams,
 }) => {
   const { t } = useTranslation('translation', { keyPrefix: 'badges' });
+  const tierClass =
+    data.level === 1
+      ? 'badge-medallion--bronze'
+      : data.level === 2
+        ? 'badge-medallion--silver'
+        : data.level === 3
+          ? 'badge-medallion--gold'
+          : '';
+
   return (
     <Link
-      className="card text-center badge-card"
+      className={classnames(
+        'card text-center badge-card h-100',
+        Number(data?.earned_count) > 0 && 'badge-card--earned',
+      )}
       to={`/badges/${data.id}${urlSearchParams ? `?${urlSearchParams}` : ''}`}>
-      <Card.Body>
+      <Card.Body className="d-flex flex-column align-items-center justify-content-center">
         {Number(data?.earned_count) > 0 && badgePillType === 'earned' && (
-          <Badge
-            bg="success"
-            style={{ position: 'absolute', top: '1rem', right: '1rem' }}>
+          <Badge bg="success" pill className="badge-card-pill">
             {`${t('earned')}${
               Number(data?.earned_count) > 1 ? ` ×${data.earned_count}` : ''
             }`}
@@ -60,31 +70,37 @@ const Index: FC<IProps> = ({
         )}
 
         {badgePillType === 'count' && Number(data?.earned_count) > 1 && (
-          <Badge
-            pill
-            bg="secondary"
-            style={{ position: 'absolute', top: '1rem', right: '1rem' }}>
+          <Badge pill bg="secondary" className="badge-card-pill">
             ×{data.earned_count}
           </Badge>
         )}
-        {data.icon.startsWith('http') ? (
-          <img src={data.icon} width={96} height={96} alt={data.name} />
-        ) : (
-          <Icon
-            name={data.icon}
-            size="96px"
-            className={classnames(
-              'lh-1',
-              data.level === 1 && 'bronze',
-              data.level === 2 && 'silver',
-              data.level === 3 && 'gold',
-            )}
-          />
-        )}
 
-        <h6 className="mb-0 mt-3 text-center">{data.name}</h6>
+        <div className={classnames('badge-medallion', tierClass)}>
+          {data.icon.startsWith('http') ? (
+            <img
+              src={data.icon}
+              width={48}
+              height={48}
+              alt={data.name}
+              className="badge-medallion-img"
+            />
+          ) : (
+            <Icon
+              name={data.icon}
+              size="36px"
+              className={classnames(
+                'lh-1 badge-medallion-icon',
+                data.level === 1 && 'bronze',
+                data.level === 2 && 'silver',
+                data.level === 3 && 'gold',
+              )}
+            />
+          )}
+        </div>
+
+        <h6 className="badge-card-title mb-0 mt-3 text-center">{data.name}</h6>
         {showAwardedCount && (
-          <div className="small text-secondary mt-2">
+          <div className="badge-card-count small text-secondary mt-1">
             {t('×_awarded', { number: formatCount(data.award_count) })}
           </div>
         )}

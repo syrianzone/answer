@@ -20,6 +20,7 @@
 import { FC, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { appearanceThemes, getAppearanceName } from '@/common/appearance';
 import type * as Type from '@/common/interface';
 import { getThemeSetting, putThemeSetting } from '@/services';
 import { SchemaForm, JSONSchema, initFormData, UISchema } from '@/components';
@@ -30,7 +31,7 @@ import { setupAppTheme } from '@/utils/localize';
 import { DEFAULT_THEME_COLOR } from '@/common/constants';
 
 const Index: FC = () => {
-  const { t } = useTranslation('translation', {
+  const { t, i18n } = useTranslation('translation', {
     keyPrefix: 'admin.themes',
   });
   const Toast = useToast();
@@ -56,12 +57,10 @@ const Index: FC = () => {
       color_scheme: {
         type: 'string',
         title: t('color_scheme.label'),
-        enum: ['system', 'light', 'dark'],
-        enumNames: [
-          t('system_setting', { keyPrefix: 'btns' }),
-          t('light', { keyPrefix: 'btns' }),
-          t('dark', { keyPrefix: 'btns' }),
-        ],
+        enum: appearanceThemes.map((option) => option.id),
+        enumNames: appearanceThemes.map((option) =>
+          getAppearanceName(option, i18n.language),
+        ),
         default: themeSetting?.color_scheme,
       },
       navbar_style: {

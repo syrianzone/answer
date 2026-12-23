@@ -34,11 +34,12 @@ const PinList: FC<IProps> = ({ data }) => {
   if (!data?.length) return null;
 
   return (
-    <ListGroup.Item className="py-3 px-0 border-start-0 border-end-0">
+    <ListGroup.Item as="li" className="py-3 px-0 border-start-0 border-end-0">
       <Stack
+        as="ul"
         direction="horizontal"
         gap={3}
-        className="overflow-x-auto align-items-stretch">
+        className="overflow-x-auto align-items-stretch list-unstyled mb-0">
         {data.map((item) => {
           return (
             <ListGroup.Item

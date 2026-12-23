@@ -57,3 +57,15 @@ const (
 	DefaultMaxImageSize      = 4 * 1024 * 1024
 	DefaultMaxAttachmentSize = 8 * 1024 * 1024
 )
+
+// IsColorScheme accepts the theme identifiers shared with the Syrian Zone website.
+func IsColorScheme(scheme string) bool {
+	switch scheme {
+	case ColorSchemeDefault, ColorSchemeSystem, ColorSchemeLight, ColorSchemeDark,
+		"nili", "nili-night", "qashani", "qashani-night", "limestone", "basalt",
+		"dark-blue", "dark-purple", "dark-green", "high-contrast", "damascus-rose", "jasmine":
+		return true
+	default:
+		return false
+	}
+}

@@ -1,0 +1,155 @@
+{
+  "defaults": {
+    "light": "nili",
+    "dark": "nili-night"
+  },
+  "themes": [
+    {
+      "id": "system",
+      "nameAr": "تلقائي (حسب الجهاز)",
+      "nameEn": "System",
+      "isDark": false,
+      "bg": "linear-gradient(90deg, #f7f6f1 50%, #0e1129 50%)",
+      "primary": "#3443a3",
+      "group": "system"
+    },
+    {
+      "id": "nili",
+      "nameAr": "نيلي",
+      "nameEn": "Indigo & saffron — light",
+      "shortNameAr": "نيلي",
+      "isDark": false,
+      "bg": "#f7f6f1",
+      "primary": "#3443a3",
+      "group": "madar"
+    },
+    {
+      "id": "nili-night",
+      "nameAr": "ليل نيلي",
+      "nameEn": "Indigo & saffron — dark",
+      "shortNameAr": "ليل نيلي",
+      "isDark": true,
+      "bg": "#0e1129",
+      "primary": "#939fff",
+      "group": "madar"
+    },
+    {
+      "id": "qashani",
+      "nameAr": "قاشاني",
+      "nameEn": "Qashani tile — light",
+      "shortNameAr": "قاشاني",
+      "isDark": false,
+      "bg": "#f3f8f7",
+      "primary": "#0b6c6f",
+      "group": "madar"
+    },
+    {
+      "id": "qashani-night",
+      "nameAr": "قاشاني ليلي",
+      "nameEn": "Qashani tile — dark",
+      "shortNameAr": "قاشاني ليلي",
+      "isDark": true,
+      "bg": "#0a1a1b",
+      "primary": "#52c6c0",
+      "group": "madar"
+    },
+    {
+      "id": "limestone",
+      "nameAr": "حجر كلسي",
+      "nameEn": "Basalt & copper — light",
+      "shortNameAr": "حجر كلسي",
+      "isDark": false,
+      "bg": "#f5f2ec",
+      "primary": "#23282c",
+      "group": "madar"
+    },
+    {
+      "id": "basalt",
+      "nameAr": "بازلت",
+      "nameEn": "Basalt & copper — dark",
+      "shortNameAr": "بازلت",
+      "isDark": true,
+      "bg": "#131618",
+      "primary": "#e9e3d8",
+      "group": "madar"
+    },
+    {
+      "id": "light",
+      "nameAr": "فاتح",
+      "nameEn": "Light",
+      "isDark": false,
+      "bg": "#ffffff",
+      "primary": "#556a4e",
+      "group": "standard"
+    },
+    {
+      "id": "dark",
+      "nameAr": "داكن",
+      "nameEn": "Dark",
+      "isDark": true,
+      "bg": "#1a1f22",
+      "primary": "#7fae6f",
+      "group": "standard"
+    },
+    {
+      "id": "dark-blue",
+      "nameAr": "داكن أزرق",
+      "nameEn": "Dark Blue",
+      "shortNameAr": "أزرق",
+      "isDark": true,
+      "bg": "#0f141f",
+      "primary": "#5593f7",
+      "group": "standard"
+    },
+    {
+      "id": "dark-purple",
+      "nameAr": "داكن بنفسجي",
+      "nameEn": "Dark Purple",
+      "shortNameAr": "بنفسجي",
+      "isDark": true,
+      "bg": "#140e1b",
+      "primary": "#cc70eb",
+      "group": "standard"
+    },
+    {
+      "id": "dark-green",
+      "nameAr": "داكن أخضر",
+      "nameEn": "Dark Green",
+      "shortNameAr": "أخضر",
+      "isDark": true,
+      "bg": "#0e1a11",
+      "primary": "#4abf61",
+      "group": "standard"
+    },
+    {
+      "id": "high-contrast",
+      "nameAr": "تباين عالٍ",
+      "nameEn": "High Contrast",
+      "shortNameAr": "تباين",
+      "isDark": true,
+      "bg": "#000000",
+      "primary": "#00ff00",
+      "group": "standard"
+    },
+    {
+      "id": "damascus-rose",
+      "nameAr": "الورد الدمشقي",
+      "nameEn": "Damascus Rose",
+      "shortNameAr": "دمشقي",
+      "isDark": true,
+      "bg": "#1a0f12",
+      "primary": "#e05c88",
+      "group": "heritage"
+    },
+    {
+      "id": "jasmine",
+      "nameAr": "ياسمين",
+      "nameEn": "Jasmine",
+      "shortNameAr": "ياسمين",
+      "isDark": false,
+      "bg": "#fcfaf3",
+      "primary": "#9e5e0a",
+      "group": "heritage"
+    }
+  ]
+}

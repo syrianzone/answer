@@ -36,6 +36,7 @@ import {
 import { logout, useQueryNotificationStatus } from '@/services';
 import { Icon, MobileSideNav } from '@/components';
 
+import AppearanceMenu from './components/AppearanceMenu';
 import NavItems from './components/NavItems';
 import SearchInput from './components/SearchInput';
 
@@ -159,18 +160,19 @@ const Header: FC = () => {
               alt={siteInfo.name}
             />
           ) : (
-            <>
-              <img
-                className="logo me-0 logo-theme-light"
-                src="/static/assets/logo-lightmode.svg"
-                alt={siteInfo.name}
-              />
-              <img
-                className="logo me-0 logo-theme-dark"
-                src="/static/assets/logo-darkmode.svg"
-                alt={siteInfo.name}
-              />
-            </>
+            ['light', 'dark'].map((scheme) => (
+              <picture className={`logo-theme-${scheme}`} key={scheme}>
+                <source
+                  media="(max-width: 575.98px)"
+                  srcSet={`/static/assets/logo-mark-${scheme}.svg`}
+                />
+                <img
+                  className="logo me-0"
+                  src={`/static/assets/logo-${scheme}mode.svg`}
+                  alt={siteInfo.name}
+                />
+              </picture>
+            ))
           )}
         </Navbar.Brand>
 
@@ -179,6 +181,8 @@ const Header: FC = () => {
         <Nav className="d-block d-lg-none me-2 ms-auto">
           <Button
             variant="link"
+            aria-label={t('header.search.placeholder')}
+            aria-expanded={showMobileSearchInput}
             onClick={() => {
               setShowMobileSideNav(false);
               setShowMobileSearchInput(!showMobileSearchInput);
@@ -187,6 +191,8 @@ const Header: FC = () => {
             <Icon name="search" className="lh-1 fs-4" />
           </Button>
         </Nav>
+
+        <AppearanceMenu />
 
         {/* pc nav */}
         {user?.username ? (
@@ -213,7 +219,7 @@ const Header: FC = () => {
         ) : (
           <>
             <Link
-              className={classnames('me-2 btn btn-link', {
+              className={classnames('header-auth-link me-2 btn btn-link', {
                 'link-light': navbarStyle === 'theme-dark',
                 'link-primary': navbarStyle !== 'theme-dark',
               })}
@@ -224,7 +230,7 @@ const Header: FC = () => {
             {loginSetting.allow_new_registrations && (
               <Link
                 className={classnames(
-                  'btn',
+                  'btn header-auth-link',
                   navbarStyle === 'theme-dark' ? 'btn-light' : 'btn-primary',
                 )}
                 to={userCenter.getSignUpUrl()}>

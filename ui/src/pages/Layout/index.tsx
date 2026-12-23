@@ -40,7 +40,7 @@ import {
   HttpErrorContent,
 } from '@/components';
 import { LoginToContinueModal, BadgeModal } from '@/components/Modal';
-import { changeTheme, Storage, scrollToElementTop } from '@/utils';
+import { Storage, scrollToElementTop } from '@/utils';
 import { useQueryNotificationStatus } from '@/services';
 import { useExternalToast } from '@/hooks';
 import { EXTERNAL_CONTENT_DISPLAY_MODE } from '@/common/constants';
@@ -130,23 +130,6 @@ const Layout: FC = () => {
   useEffect(() => {
     httpStatusReset();
   }, [location]);
-
-  useEffect(() => {
-    const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    function handleSystemThemeChange(event) {
-      if (event.matches) {
-        changeTheme('dark');
-      } else {
-        changeTheme('light');
-      }
-    }
-
-    systemThemeQuery.addListener(handleSystemThemeChange);
-
-    return () => {
-      systemThemeQuery.removeListener(handleSystemThemeChange);
-    };
-  }, []);
 
   const replaceImgSrc = () => {
     const storageUserExternalMode = Storage.get(EXTERNAL_CONTENT_DISPLAY_MODE);

@@ -24,33 +24,30 @@ import Color from 'color';
 
 import { shiftColor, tintColor, shadeColor } from '@/utils';
 import { themeSettingStore } from '@/stores';
-import { DEFAULT_THEME_COLOR } from '@/common/constants';
+import { DEFAULT_THEME_COLOR, LEGACY_THEME_COLOR } from '@/common/constants';
 
 const Index: FC = () => {
   const { theme, theme_config } = themeSettingStore((_) => _);
-  let primaryColor;
-  if (theme_config?.[theme]?.primary_color) {
-    primaryColor = Color(theme_config[theme].primary_color);
-  }
-  const setThemeColor = () => {
-    const themeMetaNode = document.querySelector('meta[name="theme-color"]');
-    if (themeMetaNode) {
-      const themeColor = primaryColor
-        ? primaryColor.hex()
-        : DEFAULT_THEME_COLOR;
-      themeMetaNode.setAttribute('content', themeColor);
-    }
-  };
+  const configuredColor = theme_config?.[theme]?.primary_color;
+  const usesBrandPalette = [DEFAULT_THEME_COLOR, LEGACY_THEME_COLOR].some(
+    (color) => color.toLowerCase() === configuredColor?.toLowerCase(),
+  );
+  const primaryColor =
+    configuredColor && !usesBrandPalette ? Color(configuredColor) : undefined;
+  const primaryText = primaryColor?.isDark() ? '#fff' : '#171a2e';
+  const themeColor = primaryColor?.hex() || DEFAULT_THEME_COLOR;
+
   useLayoutEffect(() => {
-    setThemeColor();
-  }, [primaryColor]);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    meta?.setAttribute('content', themeColor);
+  }, [themeColor]);
 
   return (
     <Helmet>
       {primaryColor && (
         <style>
           {`
-              :root {
+              :root, :root[data-theme] {
                 --bs-blue: ${primaryColor.hex()};
                 --bs-primary: ${primaryColor.hex()};
                 --bs-primary-rgb: ${primaryColor.rgb().array().join(',')};
@@ -79,8 +76,13 @@ const Index: FC = () => {
               }
               .nav-pills {
                 --bs-nav-pills-link-active-bg: ${primaryColor.hex()};
+                --bs-nav-pills-link-active-color: ${primaryText};
               }
               .btn-primary {
+                --bs-btn-color: ${primaryText};
+                --bs-btn-hover-color: ${primaryText};
+                --bs-btn-active-color: ${primaryText};
+                --bs-btn-disabled-color: ${primaryText};
                 --bs-btn-bg: ${primaryColor.hex()};
                 --bs-btn-border-color: ${primaryColor.hex()};
                 --bs-btn-hover-bg: ${tintColor(primaryColor, 0.85)};
@@ -104,6 +106,7 @@ const Index: FC = () => {
               .pagination {
                 --bs-btn-color: ${primaryColor.hex()};
                 --bs-pagination-active-bg: ${primaryColor.hex()};
+                --bs-pagination-active-color: ${primaryText};
                 --bs-pagination-active-border-color: ${primaryColor.hex()};
               }
               .form-select:focus,

@@ -82,7 +82,7 @@
   }
   /** link color **/
   .ͼc {
-    color: rgb(60, 138, 233);
+    color: var(--bs-link-color);
   }
   .ͼ5 {
     color: var(--bs-body-color);
@@ -101,23 +101,14 @@
     background-color: RGBA(255, 255, 255, var(--bs-bg-opacity, 1)) !important;
   }
   /** side nav **/
-  #sideNav,
   #answerAccordion {
     .nav-link:hover,
     .nav-link.active {
-      background-color: #2b3035 !important;
+      background-color: var(--bs-secondary-bg) !important;
     }
   }
 
   /** tag **/
-  .badge-tag {
-    background: $gray-800;
-    color: $gray-300;
-    &:hover {
-      background: $gray-600;
-    }
-  }
-
   .badge-tag-reserved {
     color: $orange-200;
     background: $orange-800;
@@ -139,72 +130,194 @@
   }
 }
 
-// ---------------------------------------------------------------------------
-// shadcn design tokens (syrianzone palette)
-// Exposed as raw HSL triplets, consumable as hsl(var(--primary)) — identical
-// to /Users/noursofanati/Developer/syrianzone theming.
-// ---------------------------------------------------------------------------
-:root {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 3.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 3.9%;
-  --primary: 105 15.2% 36.1%; // Reseda Green
-  --primary-foreground: 0 0% 98%;
-  --secondary: 0 0% 96.1%;
-  --secondary-foreground: 0 0% 9%;
-  --muted: 0 0% 96.1%;
-  --muted-foreground: 0 0% 45.1%;
-  --accent: 0 0% 96.1%;
-  --accent-foreground: 0 0% 9%;
-  --destructive: 356 45.2% 45.1%; // Redwood
-  --destructive-foreground: 0 0% 98%;
-  --border: 0 0% 89.8%;
-  --input: 0 0% 89.8%;
-  --ring: 105 15.2% 36.1%;
+// Keep Answer's component aliases and Bootstrap on the same palette.
+@mixin madar-theme($tokens) {
+  $primary-color: map-get($tokens, primary);
+  $primary-text: map-get($tokens, primary-foreground);
+  $primary-hover: mix(map-get($tokens, foreground), $primary-color, 12%);
+
+  @each $name, $value in $tokens {
+    --madar-#{$name}: #{$value};
+    @if alpha($value) < 1 {
+      --#{$name}: #{hue($value)} #{saturation($value)} #{lightness($value)} / #{alpha($value)};
+    } @else {
+      --#{$name}: #{hue($value)} #{saturation($value)} #{lightness($value)};
+    }
+  }
+
   --radius: 0.5rem;
-  --sz-color-primary: 105 15.2% 36.1%;
-  --sz-color-accent: 356 45.2% 45.1%;
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+  --input: var(--border);
+  --sz-color-primary: var(--primary);
+  --sz-color-accent: var(--node);
+
+  --bs-body-color: var(--madar-foreground);
+  --bs-body-bg: var(--madar-background);
+  --bs-secondary-color: var(--madar-muted-foreground);
+  --bs-secondary: var(--madar-muted-foreground);
+  --bs-secondary-rgb: #{to-rgb(map-get($tokens, muted-foreground))};
+  --bs-secondary-bg: var(--madar-secondary);
+  --bs-tertiary-bg: var(--madar-muted);
+  --bs-border-color: var(--madar-border);
+  --bs-primary: var(--madar-primary);
+  --bs-primary-rgb: #{to-rgb($primary-color)};
+  --bs-focus-ring-color: #{rgba(map-get($tokens, ring), 0.35)};
+  --bs-link-color: var(--madar-primary);
+  --bs-link-color-rgb: var(--bs-primary-rgb);
+  --bs-link-hover-color: #{$primary-hover};
+  --bs-link-hover-color-rgb: #{to-rgb($primary-hover)};
+  --madar-primary-hover: #{$primary-hover};
+  --madar-primary-foreground: #{$primary-text};
+
+  @each $status in danger, success, warning, info {
+    $color: map-get($tokens, $status);
+    --bs-#{$status}: #{$color};
+    --bs-#{$status}-rgb: #{to-rgb($color)};
+  }
+
+  --an-side-nav-link: var(--bs-secondary-color);
+  --an-side-nav-link-hover-color: var(--bs-body-color);
+  --an-editor-placeholder-color: var(--bs-secondary-color);
+  --an-pre: var(--bs-tertiary-bg);
+  --an-ced4da: var(--bs-border-color);
+  --an-e9ecef: var(--bs-tertiary-bg);
 }
 
-[data-bs-theme='dark'] {
-  --background: 203 13.3% 11.8%; // #1A1F22
-  --foreground: 0 0% 100%;
-  --card: 195 23.5% 6.7%; // #0D1315
-  --card-foreground: 0 0% 100%;
-  --popover: 200 15% 8%;
-  --popover-foreground: 0 0% 100%;
-  --primary: 105 15.2% 36.1%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 200 15% 12%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 195 23.5% 10%;
-  --muted-foreground: 200 10% 65%;
-  --accent: 200 15% 12%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 356 45.2% 45.1%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 100% / 10%;
-  --input: 0 0% 100% / 10%;
-  --ring: 105 15.2% 36.1%;
-
-  // Bootstrap surfaces follow the syrianzone dark palette
-  --bs-secondary-bg: hsl(200, 15%, 12%);
-  --bs-tertiary-bg: hsl(195, 23.5%, 10%);
+:root {
+  @include madar-theme($madar-light);
 }
 
-// Card surfaces match shadcn: distinct card color in dark mode
-[data-bs-theme='dark'] .card {
-  --bs-card-bg: hsl(var(--card));
-  --bs-card-border-color: hsl(var(--border));
+@each $theme, $palette in $madar-palettes {
+  :root[data-theme='#{$theme}'] {
+    @include madar-theme($palette);
+  }
 }
 
-[data-bs-theme='dark'] .dropdown-menu,
-[data-bs-theme='dark'] .modal-content,
-[data-bs-theme='dark'] .popover,
-[data-bs-theme='dark'] .toast {
-  background-color: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
+@each $status in danger, success, warning, info {
+  .text-bg-#{$status} {
+    color: var(--madar-#{$status}-foreground) !important;
+  }
+}
+
+.btn-primary {
+  --bs-btn-color: var(--madar-primary-foreground);
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-color: var(--madar-primary-foreground);
+  --bs-btn-hover-bg: var(--madar-primary-hover);
+  --bs-btn-hover-border-color: var(--madar-primary-hover);
+  --bs-btn-active-color: var(--madar-primary-foreground);
+  --bs-btn-active-bg: var(--madar-primary-hover);
+  --bs-btn-active-border-color: var(--madar-primary-hover);
+  --bs-btn-disabled-color: var(--madar-primary-foreground);
+  --bs-btn-disabled-bg: var(--bs-primary);
+  --bs-btn-disabled-border-color: var(--bs-primary);
+  --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-color: var(--madar-primary-foreground);
+  --bs-btn-hover-bg: var(--bs-primary);
+  --bs-btn-hover-border-color: var(--bs-primary);
+  --bs-btn-active-color: var(--madar-primary-foreground);
+  --bs-btn-active-bg: var(--madar-primary-hover);
+  --bs-btn-active-border-color: var(--madar-primary-hover);
+  --bs-btn-disabled-color: var(--bs-primary);
+  --bs-btn-disabled-border-color: var(--bs-primary);
+  --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--bs-primary);
+  --bs-nav-pills-link-active-color: var(--madar-primary-foreground);
+}
+
+.pagination {
+  --bs-pagination-active-bg: var(--bs-primary);
+  --bs-pagination-active-border-color: var(--bs-primary);
+  --bs-pagination-active-color: var(--madar-primary-foreground);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.form-check-input:checked {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+
+:root[data-font='system'] {
+  --bs-body-font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .h1,
+  .h2,
+  .h3,
+  .h4,
+  .h5,
+  .h6 {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+}
+
+.card {
+  --bs-card-bg: var(--madar-card);
+  --bs-card-border-color: var(--bs-border-color);
+  --bs-card-cap-bg: #{'hsl(var(--muted) / 0.55)'};
+  border-radius: 0.625rem;
+}
+
+.list-group {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-color: var(--bs-body-color);
+  --bs-list-group-border-color: var(--bs-border-color);
+  --bs-list-group-action-color: var(--bs-body-color);
+  --bs-list-group-action-hover-color: var(--bs-body-color);
+  --bs-list-group-action-hover-bg: #{'hsl(var(--muted) / 0.55)'};
+  --bs-list-group-action-active-bg: var(--madar-accent);
+  --bs-list-group-action-active-color: var(--bs-body-color);
+}
+
+.list-group-item-action {
+  transition: background-color 0.15s ease;
+}
+
+.dropdown-menu,
+.modal-content,
+.popover,
+.toast {
+  background-color: var(--madar-popover);
+  color: var(--bs-body-color);
+  border-color: var(--bs-border-color);
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-hover-bg: var(--madar-accent);
+  --bs-dropdown-link-active-bg: var(--bs-primary);
+  --bs-dropdown-link-active-color: var(--madar-primary-foreground);
+  border-radius: 0.625rem;
+  box-shadow:
+    0 10px 28px -8px rgba(0, 0, 0, 0.12),
+    0 2px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.modal-content {
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.25);
 }

@@ -39,6 +39,11 @@ import {
   getLanguageConfig,
   getLanguageOptions,
 } from '@/services';
+import {
+  applyFont,
+  getFontPreference,
+  getGuestAppearance,
+} from '@/common/appearance';
 import { changeTheme } from '@/utils/common';
 
 import Storage from './storage';
@@ -124,14 +129,13 @@ export const getCurrentLang = () => {
 
 export const getCurrentTheme = () => {
   const loggedUser = loggedUserInfoStore.getState().user;
-  const adminTheme = themeSettingStore.getState().color_scheme;
-  const fallbackTheme = DEFAULT_THEME;
-  let currentTheme = loggedUser.color_scheme;
-  if (/default/i.test(currentTheme)) {
-    currentTheme = adminTheme;
+  const adminTheme = themeSettingStore.getState().color_scheme || DEFAULT_THEME;
+  if (!loggedUser.username) {
+    return getGuestAppearance() ?? adminTheme;
   }
-  currentTheme ||= fallbackTheme;
-  return currentTheme;
+  return !loggedUser.color_scheme || loggedUser.color_scheme === 'default'
+    ? adminTheme
+    : loggedUser.color_scheme;
 };
 
 /**
@@ -179,6 +183,7 @@ export const setupAppTimeZone = () => {
 export const setupAppTheme = () => {
   const theme = getCurrentTheme();
   changeTheme(theme);
+  applyFont(getFontPreference());
 };
 
 export const setupInstallLanguage = async (lang) => {

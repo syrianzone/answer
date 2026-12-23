@@ -20,6 +20,7 @@
 import React, { useEffect, useState, FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { appearanceThemes, getAppearanceName } from '@/common/appearance';
 import type { LangsType, FormDataType } from '@/common/interface';
 import { useToast } from '@/hooks';
 import { updateUserInterface } from '@/services';
@@ -28,7 +29,7 @@ import { loggedUserInfoStore } from '@/stores';
 import { SchemaForm, JSONSchema, UISchema } from '@/components';
 
 const Index = () => {
-  const { t } = useTranslation('translation', {
+  const { t, i18n } = useTranslation('translation', {
     keyPrefix: 'settings.interface',
   });
   const loggedUserInfo = loggedUserInfoStore.getState().user;
@@ -60,12 +61,12 @@ const Index = () => {
       color_scheme: {
         type: 'string',
         title: t('color_scheme.label', { keyPrefix: 'admin.themes' }),
-        enum: ['default', 'system', 'light', 'dark'],
+        enum: ['default', ...appearanceThemes.map((option) => option.id)],
         enumNames: [
           t('default', { keyPrefix: 'btns' }),
-          t('system_setting', { keyPrefix: 'btns' }),
-          t('light', { keyPrefix: 'btns' }),
-          t('dark', { keyPrefix: 'btns' }),
+          ...appearanceThemes.map((option) =>
+            getAppearanceName(option, i18n.language),
+          ),
         ],
         default: loggedUserInfo.color_scheme,
       },

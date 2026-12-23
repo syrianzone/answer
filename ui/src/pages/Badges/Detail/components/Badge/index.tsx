@@ -38,52 +38,74 @@ const Index: FC<IProps> = ({ data }) => {
     return null;
   }
 
+  const tierClass =
+    data?.level === 1
+      ? 'badge-medallion--bronze'
+      : data?.level === 2
+        ? 'badge-medallion--silver'
+        : data?.level === 3
+          ? 'badge-medallion--gold'
+          : '';
+
   return (
-    <Card className="mb-4">
-      <Card.Body className="d-flex">
-        {data.icon?.startsWith('http') ? (
-          <img
-            src={data.icon}
-            width={96}
-            height={96}
-            alt={data.name}
-            className="me-3"
+    <Card className="mb-4 badge-detail-card">
+      <Card.Body className="d-flex flex-column flex-sm-row align-items-center align-items-sm-start gap-3 p-4">
+        <div
+          className={classnames(
+            'badge-medallion badge-medallion--lg flex-shrink-0',
+            tierClass,
+          )}>
+          {data.icon?.startsWith('http') ? (
+            <img
+              src={data.icon}
+              width={56}
+              height={56}
+              alt={data.name}
+              className="badge-medallion-img"
+            />
+          ) : (
+            <Icon
+              name={data?.icon}
+              size="44px"
+              className={classnames(
+                'lh-1 badge-medallion-icon',
+                data?.level === 1 && 'bronze',
+                data?.level === 2 && 'silver',
+                data?.level === 3 && 'gold',
+              )}
+            />
+          )}
+        </div>
+        <div className="text-center text-sm-start">
+          <h4 className="mb-1">{data.name}</h4>
+          <div
+            className="text-body"
+            dangerouslySetInnerHTML={{ __html: data.description || '' }}
           />
-        ) : (
-          <Icon
-            name={data?.icon}
-            size="96px"
-            className={classnames(
-              'lh-1 me-3',
-              data?.level === 1 && 'bronze',
-              data?.level === 2 && 'silver',
-              data?.level === 3 && 'gold',
-            )}
-          />
-        )}
-        <div>
-          <h5>{data.name}</h5>
-          <div dangerouslySetInnerHTML={{ __html: data.description || '' }} />
 
           {!data.is_single && (
-            <div className="mt-2">{t('can_earn_multiple')}</div>
+            <div className="small text-secondary mt-2">
+              {t('can_earn_multiple')}
+            </div>
           )}
 
           {(data.award_count > 0 || data.earned_count > 0) && (
-            <div className="small mt-2">
+            <div className="small d-flex flex-wrap align-items-center justify-content-center justify-content-sm-start gap-2 mt-3">
               {data.award_count > 0 && (
-                <span className="text-secondary me-2">
+                <span className="text-secondary">
                   {t('×_awarded', { number: formatCount(data.award_count) })}
                 </span>
               )}
 
               {data.earned_count > 1 && (
-                <Badge bg="success">
+                <Badge bg="success" pill>
                   {t('earned_×', { number: data.earned_count })}
                 </Badge>
               )}
               {data.earned_count === 1 && (
-                <Badge bg="success">{t('earned')}</Badge>
+                <Badge bg="success" pill>
+                  {t('earned')}
+                </Badge>
               )}
             </div>
           )}

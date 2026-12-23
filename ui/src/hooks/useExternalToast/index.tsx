@@ -94,8 +94,7 @@ const useExternalToast = () => {
     root.render(
       <div className="d-flex justify-content-center">
         <Toast
-          className="align-items-center border-0"
-          bg="warning"
+          className="align-items-center border-0 text-bg-warning"
           show={show}
           onClose={onClose}>
           <div className="d-flex">
@@ -105,14 +104,14 @@ const useExternalToast = () => {
                 <Button
                   variant="link"
                   onClick={() => showExternalResourceMode('below')}
-                  className="btn-no-border small link-dark p-0 fw-bold">
+                  className="btn-no-border small text-reset p-0 fw-bold">
                   {t('display_below', { keyPrefix: 'btns' })}
                 </Button>
                 <span className="mx-1">{t('or', { keyPrefix: 'btns' })}</span>
                 <Button
                   variant="link"
                   onClick={() => showExternalResourceMode('always')}
-                  className="btn-no-border small link-dark p-0 fw-bold">
+                  className="btn-no-border small text-reset p-0 fw-bold">
                   {t('always_display', { keyPrefix: 'btns' })}
                 </Button>
               </div>
