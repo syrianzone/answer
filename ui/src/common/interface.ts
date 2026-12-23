@@ -117,6 +117,7 @@ export interface RegisterReqParams extends LoginReqParams {
 export interface ModifyPasswordReq {
   old_pass: string;
   pass: string;
+  revoke_personal_access_tokens?: boolean;
 }
 
 /** User  */
@@ -410,6 +411,8 @@ export interface AdminSettingsSecurity {
   external_content_display: string;
   check_update: boolean;
   login_required: boolean;
+  personal_access_tokens_enabled: boolean;
+  pat_reauthentication_window_minutes: number;
 }
 
 export interface SiteSettings {
@@ -428,6 +431,7 @@ export interface SiteSettings {
   revision: string;
   site_security: AdminSettingsSecurity;
   ai_enabled: boolean;
+  ai_translation_enabled: boolean;
 }
 
 export interface AdminSettingBranding {
@@ -488,6 +492,7 @@ export interface AdminSettingsLogin {
   allow_email_registrations: boolean;
   allow_email_domains: string[];
   allow_password_login: boolean;
+  require_email_verification: boolean;
 }
 
 /**
@@ -810,6 +815,34 @@ export interface BadgeDetailListRes {
   list: BadgeDetailListItem[];
 }
 
+export type PersonalAccessTokenScope =
+  | 'question.read'
+  | 'question.create'
+  | 'answer.read'
+  | 'answer.create'
+  | 'vote.write';
+
+export interface PersonalAccessTokenInfo {
+  id: number;
+  name: string;
+  token_suffix: string;
+  scopes: PersonalAccessTokenScope[];
+  created_at: number;
+  expires_at: number;
+  revoked_at?: number;
+  status: 'active' | 'expired' | 'revoked' | 'temporarily_unavailable';
+}
+
+export interface CreatePersonalAccessTokenParams {
+  name: string;
+  scopes: PersonalAccessTokenScope[];
+  expires_at: number;
+}
+
+export interface CreatePersonalAccessTokenResp extends PersonalAccessTokenInfo {
+  token: string;
+}
+
 export interface AdminApiKeysItem {
   access_key: string;
   created_at: number;
@@ -827,6 +860,7 @@ export interface AddOrEditApiKeyParams {
 
 export interface AiConfig {
   enabled: boolean;
+  translation_enabled: boolean;
   chosen_provider: string;
   ai_providers: Array<{
     provider: string;
@@ -860,6 +894,7 @@ export interface AdminConversationListItem {
 export interface ConversationDetailItem {
   chat_completion_id: string;
   content: string;
+  reasoning_content?: string;
   role: string;
   helpful: number;
   unhelpful: number;

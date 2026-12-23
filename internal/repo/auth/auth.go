@@ -29,6 +29,7 @@ import (
 	"github.com/apache/answer/internal/base/data"
 	"github.com/apache/answer/internal/base/reason"
 	"github.com/apache/answer/internal/entity"
+	"github.com/apache/answer/plugin"
 	"github.com/segmentfault/pacman/errors"
 	"github.com/segmentfault/pacman/log"
 )
@@ -207,7 +208,46 @@ func (ar *authRepo) AddUserTokenMapping(ctx context.Context, userID, accessToken
 	return ar.data.Cache.SetString(ctx, key, string(content), constant.UserTokenCacheTime)
 }
 
-// RemoveUserTokens Log out all users under this user id
+// GetUserCacheInfoByUserID reloads account state and the active UserCenter binding.
+func (ar *authRepo) GetUserCacheInfoByUserID(ctx context.Context, userID string) (*entity.UserCacheInfo, bool, error) {
+	user := &entity.User{}
+	exists, err := ar.data.DB.Context(ctx).ID(userID).Get(user)
+	if err != nil {
+		return nil, false, errors.InternalServer(reason.DatabaseError).WithError(err).WithStack()
+	}
+	if !exists {
+		return nil, false, nil
+	}
+
+	roleID := 1
+	roleRel := &entity.UserRoleRel{}
+	if hasRole, roleErr := ar.data.DB.Context(ctx).Where("user_id = ?", userID).Get(roleRel); roleErr != nil {
+		return nil, false, errors.InternalServer(reason.DatabaseError).WithError(roleErr).WithStack()
+	} else if hasRole {
+		roleID = roleRel.RoleID
+	}
+
+	externalID := ""
+	if userCenter, enabled := plugin.GetUserCenter(); enabled {
+		externalLogin := &entity.UserExternalLogin{}
+		if hasExternal, externalErr := ar.data.DB.Context(ctx).
+			Where("user_id = ? AND provider = ?", userID, userCenter.Info().SlugName).
+			Get(externalLogin); externalErr != nil {
+			return nil, false, errors.InternalServer(reason.DatabaseError).WithError(externalErr).WithStack()
+		} else if hasExternal {
+			externalID = externalLogin.ExternalID
+		}
+	}
+
+	return &entity.UserCacheInfo{
+		UserID:      user.ID,
+		UserStatus:  user.Status,
+		EmailStatus: user.MailStatus,
+		RoleID:      roleID,
+		ExternalID:  externalID,
+	}, true, nil
+}
+
 func (ar *authRepo) RemoveUserTokens(ctx context.Context, userID string, remainToken string) {
 	key := constant.UserTokenMappingCacheKey + userID
 	resp, _, err := ar.data.Cache.GetString(ctx, key)
@@ -224,6 +264,14 @@ func (ar *authRepo) RemoveUserTokens(ctx context.Context, userID string, remainT
 		if token == remainToken {
 			continue
 		}
+		userInfo, err := ar.GetUserCacheInfo(ctx, token)
+		if err != nil {
+			log.Error(err)
+		} else if userInfo != nil && len(userInfo.VisitToken) > 0 {
+			if err := ar.RemoveUserVisitCacheInfo(ctx, userInfo.VisitToken); err != nil {
+				log.Error(err)
+			}
+		}
 		if err := ar.RemoveUserCacheInfo(ctx, token); err != nil {
 			log.Error(err)
 		} else {
@@ -232,6 +280,14 @@ func (ar *authRepo) RemoveUserTokens(ctx context.Context, userID string, remainT
 	}
 	if err := ar.RemoveUserStatus(ctx, userID); err != nil {
 		log.Error(err)
+	}
+	if remainToken != "" {
+		mapping = map[string]bool{remainToken: true}
+		content, _ := json.Marshal(mapping)
+		if err := ar.data.Cache.SetString(ctx, key, string(content), constant.UserTokenCacheTime); err != nil {
+			log.Error(err)
+		}
+		return
 	}
 	if err := ar.data.Cache.Del(ctx, key); err != nil {
 		log.Error(err)

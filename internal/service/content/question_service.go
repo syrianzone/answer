@@ -20,6 +20,7 @@
 package content
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -64,7 +65,6 @@ import (
 	"github.com/jinzhu/copier"
 	"github.com/segmentfault/pacman/errors"
 	"github.com/segmentfault/pacman/log"
-	"golang.org/x/net/context"
 )
 
 // QuestionRepo question repository
@@ -533,6 +533,19 @@ func (qs *QuestionService) OperationQuestion(ctx context.Context, req *schema.Op
 	if err != nil {
 		return err
 	}
+	// Rebuild on visibility changes. The builder deletes the vector document
+	// when the question is no longer public, and restores it when it is shown.
+	if req.Operation == schema.QuestionOperationHide || req.Operation == schema.QuestionOperationShow {
+		action := vector_sync.ActionUpsert
+		if req.Operation == schema.QuestionOperationShow {
+			action = vector_sync.ActionRestoreQuestion
+		}
+		qs.vectorSyncService.Send(ctx, &vector_sync.Task{
+			Action:     action,
+			ObjectType: vector_sync.ObjectTypeQuestion,
+			ObjectID:   questionInfo.ID,
+		})
+	}
 
 	actMap := make(map[string]constant.ActivityTypeKey)
 	actMap[schema.QuestionOperationPin] = constant.ActQuestionPin
@@ -791,7 +804,7 @@ func (qs *QuestionService) RecoverQuestion(ctx context.Context, req *schema.Ques
 		OriginalObjectID: questionInfo.ID,
 		ActivityTypeKey:  constant.ActQuestionUndeleted,
 	})
-	qs.vectorSyncService.Send(ctx, &vector_sync.Task{Action: vector_sync.ActionUpsert, ObjectType: vector_sync.ObjectTypeQuestion, ObjectID: questionInfo.ID})
+	qs.vectorSyncService.Send(ctx, &vector_sync.Task{Action: vector_sync.ActionRestoreQuestion, ObjectType: vector_sync.ObjectTypeQuestion, ObjectID: questionInfo.ID})
 	return nil
 }
 
@@ -802,6 +815,13 @@ func (qs *QuestionService) UpdateQuestionInviteUser(ctx context.Context, req *sc
 	}
 	if !exist {
 		return errors.BadRequest(reason.QuestionNotFound)
+	}
+	if err := checkQuestionVisibility(&schema.QuestionInfoResp{
+		UserID: originQuestion.UserID,
+		Status: originQuestion.Status,
+		Show:   originQuestion.Show,
+	}, req.UserID, req.QuestionPermission); err != nil {
+		return err
 	}
 
 	// verify invite user
@@ -1091,13 +1111,8 @@ func (qs *QuestionService) GetQuestion(ctx context.Context, questionID, userID s
 	if err != nil {
 		return
 	}
-	// If the question is deleted or pending, only the administrator and the author can view it
-	if (question.Status == entity.QuestionStatusDeleted ||
-		question.Status == entity.QuestionStatusPending) && !per.CanReopen && question.UserID != userID {
-		return nil, errors.NotFound(reason.QuestionNotFound)
-	}
-	if question.Show == entity.QuestionHide && !per.IsAdminModerator && question.UserID != userID {
-		return nil, errors.NotFound(reason.QuestionNotFound)
+	if err = checkQuestionVisibility(question, userID, per); err != nil {
+		return nil, err
 	}
 	if question.Status != entity.QuestionStatusClosed {
 		per.CanReopen = false
@@ -1142,6 +1157,19 @@ func (qs *QuestionService) GetQuestion(ctx context.Context, questionID, userID s
 	return question, nil
 }
 
+func checkQuestionVisibility(question *schema.QuestionInfoResp, userID string, per schema.QuestionPermission) error {
+	// Deleted and pending questions are visible only to their author or users who can reopen them.
+	if (question.Status == entity.QuestionStatusDeleted ||
+		question.Status == entity.QuestionStatusPending) && !per.CanReopen && question.UserID != userID {
+		return errors.NotFound(reason.QuestionNotFound)
+	}
+	// Hidden questions are visible only to their author or an administrator/moderator.
+	if question.Show == entity.QuestionHide && !per.IsAdminModerator && question.UserID != userID {
+		return errors.NotFound(reason.QuestionNotFound)
+	}
+	return nil
+}
+
 // GetQuestionAndAddPV get question one
 func (qs *QuestionService) GetQuestionAndAddPV(ctx context.Context, questionID, loginUserID string,
 	per schema.QuestionPermission) (
@@ -1153,7 +1181,11 @@ func (qs *QuestionService) GetQuestionAndAddPV(ctx context.Context, questionID, 
 	return qs.GetQuestion(ctx, questionID, loginUserID, per)
 }
 
-func (qs *QuestionService) InviteUserInfo(ctx context.Context, questionID string) (inviteList []*schema.UserBasicInfo, err error) {
+func (qs *QuestionService) InviteUserInfo(ctx context.Context, questionID, userID string,
+	per schema.QuestionPermission) (inviteList []*schema.UserBasicInfo, err error) {
+	if _, err = qs.GetQuestion(ctx, questionID, userID, per); err != nil {
+		return nil, err
+	}
 	return qs.questioncommon.InviteUserInfo(ctx, questionID)
 }
 
@@ -1220,6 +1252,7 @@ func (qs *QuestionService) PersonalAnswerPage(ctx context.Context, req *schema.P
 	cond.Page = req.Page
 	cond.PageSize = req.PageSize
 	cond.ShowPending = req.IsAdmin || req.LoginUserID == cond.UserID
+	cond.ShowHidden = req.IsAdmin || req.LoginUserID == cond.UserID
 	if req.OrderCond == "newest" {
 		cond.Order = entity.AnswerSearchOrderByTime
 	} else {
@@ -1271,6 +1304,7 @@ func (qs *QuestionService) PersonalCollectionPage(ctx context.Context, req *sche
 	collectionSearch.UserID = req.UserID
 	collectionSearch.Page = req.Page
 	collectionSearch.PageSize = req.PageSize
+	collectionSearch.IsAdminModerator = req.IsAdminModerator
 	collectionList, total, err := qs.collectionCommon.SearchList(ctx, collectionSearch)
 	if err != nil {
 		return nil, err
@@ -1289,7 +1323,7 @@ func (qs *QuestionService) PersonalCollectionPage(ctx context.Context, req *sche
 			id = uid.EnShortID(id)
 		}
 		_, ok := questionMaps[id]
-		if ok {
+		if ok && canViewPersonalCollectionQuestion(questionMaps[id], req.UserID, req.IsAdminModerator) {
 			questionMaps[id].LastAnsweredUserInfo = nil
 			questionMaps[id].UpdateUserInfo = nil
 			questionMaps[id].Content = ""
@@ -1302,6 +1336,19 @@ func (qs *QuestionService) PersonalCollectionPage(ctx context.Context, req *sche
 	}
 
 	return pager.NewPageModel(total, list), nil
+}
+
+func canViewPersonalCollectionQuestion(question *schema.QuestionInfoResp, userID string, isAdminModerator bool) bool {
+	return canViewQuestion(question, userID, isAdminModerator)
+}
+
+func canViewQuestion(question *schema.QuestionInfoResp, userID string, isAdminModerator bool) bool {
+	return (&schema.SimpleObjectInfo{
+		ObjectType:            constant.QuestionObjectType,
+		QuestionCreatorUserID: question.UserID,
+		QuestionStatus:        question.Status,
+		QuestionShow:          question.Show,
+	}).CheckVisibility(userID, isAdminModerator) == nil
 }
 
 func (qs *QuestionService) SearchUserTopList(ctx context.Context, userName string, loginUserID string) ([]*schema.UserQuestionInfo, []*schema.UserAnswerInfo, error) {
@@ -1331,6 +1378,7 @@ func (qs *QuestionService) SearchUserTopList(ctx context.Context, userName strin
 	answersearch.UserID = userinfo.ID
 	answersearch.PageSize = 5
 	answersearch.Order = entity.AnswerSearchOrderByVote
+	answersearch.OnlyPublicQuestion = true
 	questionIDs := make([]string, 0)
 	answerList, _, err := qs.questioncommon.AnswerCommon.Search(ctx, answersearch)
 	if err != nil {
@@ -1347,7 +1395,7 @@ func (qs *QuestionService) SearchUserTopList(ctx context.Context, userName strin
 	}
 	for _, item := range answerlist {
 		_, ok := questionMaps[item.QuestionID]
-		if ok {
+		if ok && canViewQuestion(questionMaps[item.QuestionID], "", false) {
 			item.QuestionInfo = questionMaps[item.QuestionID]
 		}
 	}
@@ -1360,6 +1408,9 @@ func (qs *QuestionService) SearchUserTopList(ctx context.Context, userName strin
 	}
 
 	for _, item := range answerlist {
+		if item.QuestionInfo == nil {
+			continue
+		}
 		info := &schema.UserAnswerInfo{}
 		_ = copier.Copy(info, item)
 		info.AnswerID = item.ID
@@ -1372,7 +1423,7 @@ func (qs *QuestionService) SearchUserTopList(ctx context.Context, userName strin
 }
 
 // GetQuestionsByTitle get questions by title
-func (qs *QuestionService) GetQuestionsByTitle(ctx context.Context, title string) (
+func (qs *QuestionService) GetQuestionsByTitle(ctx context.Context, title, userID string, per schema.QuestionPermission) (
 	resp []*schema.QuestionBaseInfo, err error) {
 	resp = make([]*schema.QuestionBaseInfo, 0)
 	if len(title) == 0 {
@@ -1415,6 +1466,9 @@ func (qs *QuestionService) GetQuestionsByTitle(ctx context.Context, title string
 		}
 	}
 	for _, question := range questions {
+		if !canViewSimilarQuestion(question, userID, per) {
+			continue
+		}
 		item := &schema.QuestionBaseInfo{}
 		item.ID = question.ID
 		item.Title = question.Title
@@ -1435,11 +1489,22 @@ func (qs *QuestionService) GetQuestionsByTitle(ctx context.Context, title string
 	return resp, nil
 }
 
+func canViewSimilarQuestion(question *entity.Question, userID string, per schema.QuestionPermission) bool {
+	if question == nil || question.Status == entity.QuestionStatusDeleted {
+		return false
+	}
+	return checkQuestionVisibility(&schema.QuestionInfoResp{
+		UserID: question.UserID,
+		Status: question.Status,
+		Show:   question.Show,
+	}, userID, per) == nil
+}
+
 // SimilarQuestion
 func (qs *QuestionService) SimilarQuestion(ctx context.Context, questionID string, loginUserID string) ([]*schema.QuestionPageResp, int64, error) {
 	question, err := qs.questioncommon.Info(ctx, questionID, loginUserID)
 	if err != nil {
-		return nil, 0, nil
+		return nil, 0, err
 	}
 	tagNames := make([]string, 0, len(question.Tags))
 	for _, tag := range question.Tags {
@@ -1470,18 +1535,6 @@ func (qs *QuestionService) SimilarQuestion(ctx context.Context, questionID strin
 func (qs *QuestionService) GetQuestionPage(ctx context.Context, req *schema.QuestionPageReq) (
 	questions []*schema.QuestionPageResp, total int64, err error) {
 	questions = make([]*schema.QuestionPageResp, 0)
-	// query by user role
-	showHidden := false
-	if req.LoginUserID != "" && req.UserIDBeSearched != "" {
-		showHidden = req.LoginUserID == req.UserIDBeSearched
-		if !showHidden {
-			userRole, err := qs.userRoleRelService.GetUserRole(ctx, req.LoginUserID)
-			if err != nil {
-				return nil, 0, err
-			}
-			showHidden = userRole == role.RoleAdminID || userRole == role.RoleModeratorID
-		}
-	}
 	// query by tag condition
 	var tagIDs = make([]string, 0)
 	if len(req.Tag) > 0 {
@@ -1501,7 +1554,8 @@ func (qs *QuestionService) GetQuestionPage(ctx context.Context, req *schema.Ques
 		}
 	}
 
-	// query by user condition
+	// Determine the target user before evaluating whether the caller may view
+	// that user's hidden questions.
 	if req.Username != "" {
 		userinfo, exist, err := qs.userCommon.GetUserBasicInfoByUserName(ctx, req.Username)
 		if err != nil {
@@ -1511,6 +1565,19 @@ func (qs *QuestionService) GetQuestionPage(ctx context.Context, req *schema.Ques
 			return questions, 0, nil
 		}
 		req.UserIDBeSearched = userinfo.ID
+	}
+
+	// query by user role
+	showHidden := false
+	if req.LoginUserID != "" && req.UserIDBeSearched != "" {
+		showHidden = req.LoginUserID == req.UserIDBeSearched
+		if !showHidden {
+			userRole, err := qs.userRoleRelService.GetUserRole(ctx, req.LoginUserID)
+			if err != nil {
+				return nil, 0, err
+			}
+			showHidden = userRole == role.RoleAdminID || userRole == role.RoleModeratorID
+		}
 	}
 
 	if req.OrderCond == schema.QuestionOrderCondHot {
@@ -1646,7 +1713,11 @@ func (qs *QuestionService) AdminSetQuestionStatus(ctx context.Context, req *sche
 	case entity.QuestionStatusDeleted:
 		qs.vectorSyncService.Send(ctx, &vector_sync.Task{Action: vector_sync.ActionDelete, ObjectType: vector_sync.ObjectTypeQuestion, ObjectID: questionInfo.ID})
 	case entity.QuestionStatusAvailable:
-		qs.vectorSyncService.Send(ctx, &vector_sync.Task{Action: vector_sync.ActionUpsert, ObjectType: vector_sync.ObjectTypeQuestion, ObjectID: questionInfo.ID})
+		action := vector_sync.ActionUpsert
+		if questionInfo.Status == entity.QuestionStatusDeleted {
+			action = vector_sync.ActionRestoreQuestion
+		}
+		qs.vectorSyncService.Send(ctx, &vector_sync.Task{Action: action, ObjectType: vector_sync.ObjectTypeQuestion, ObjectID: questionInfo.ID})
 	}
 	return nil
 }
@@ -1748,7 +1819,7 @@ func (qs *QuestionService) GetQuestionLink(ctx context.Context, req *schema.GetQ
 		req.InDays = schema.HotInDays
 	}
 
-	questionList, total, err := qs.questionRepo.GetQuestionLink(ctx, req.Page, req.PageSize, req.QuestionID, req.OrderCond, req.InDays)
+	questionList, total, err := qs.questionRepo.GetQuestionLink(ctx, req.Page, req.PageSize, req.QuestionID, req.LoginUserID, req.IsAdminModerator, req.OrderCond, req.InDays)
 	if err != nil {
 		return nil, 0, err
 	}

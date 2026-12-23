@@ -36,6 +36,7 @@ import (
 	"github.com/apache/answer/internal/service/comment_common"
 	"github.com/apache/answer/internal/service/export"
 	notificationcommon "github.com/apache/answer/internal/service/notification_common"
+	personalaccesstoken "github.com/apache/answer/internal/service/personal_access_token"
 	"github.com/apache/answer/internal/service/plugin_common"
 	questioncommon "github.com/apache/answer/internal/service/question_common"
 	"github.com/apache/answer/pkg/token"
@@ -45,6 +46,7 @@ import (
 	"github.com/apache/answer/internal/entity"
 	"github.com/apache/answer/internal/schema"
 	"github.com/apache/answer/internal/service/activity"
+	"github.com/apache/answer/internal/service/apikey"
 	"github.com/apache/answer/internal/service/auth"
 	"github.com/apache/answer/internal/service/role"
 	"github.com/apache/answer/internal/service/siteinfo_common"
@@ -73,20 +75,22 @@ type UserAdminRepo interface {
 
 // UserAdminService user service
 type UserAdminService struct {
-	userRepo              UserAdminRepo
-	userRoleRelService    *role.UserRoleRelService
-	authService           *auth.AuthService
-	userCommonService     *usercommon.UserCommon
-	userActivity          activity.UserActiveActivityRepo
-	siteInfoCommonService siteinfo_common.SiteInfoCommonService
-	emailService          *export.EmailService
-	questionCommonRepo    questioncommon.QuestionRepo
-	answerCommonRepo      answercommon.AnswerRepo
-	commentCommonRepo     comment_common.CommentCommonRepo
-	userExternalLoginRepo user_external_login.UserExternalLoginRepo
-	notificationRepo      notificationcommon.NotificationRepo
-	pluginUserConfigRepo  plugin_common.PluginUserConfigRepo
-	badgeAwardRepo        badge.BadgeAwardRepo
+	userRepo                   UserAdminRepo
+	userRoleRelService         *role.UserRoleRelService
+	authService                *auth.AuthService
+	userCommonService          *usercommon.UserCommon
+	userActivity               activity.UserActiveActivityRepo
+	siteInfoCommonService      siteinfo_common.SiteInfoCommonService
+	emailService               *export.EmailService
+	questionCommonRepo         questioncommon.QuestionRepo
+	answerCommonRepo           answercommon.AnswerRepo
+	commentCommonRepo          comment_common.CommentCommonRepo
+	userExternalLoginRepo      user_external_login.UserExternalLoginRepo
+	notificationRepo           notificationcommon.NotificationRepo
+	pluginUserConfigRepo       plugin_common.PluginUserConfigRepo
+	badgeAwardRepo             badge.BadgeAwardRepo
+	apiKeyRepo                 apikey.APIKeyRepo
+	personalAccessTokenService *personalaccesstoken.Service
 }
 
 // NewUserAdminService new user admin service
@@ -105,22 +109,26 @@ func NewUserAdminService(
 	notificationRepo notificationcommon.NotificationRepo,
 	pluginUserConfigRepo plugin_common.PluginUserConfigRepo,
 	badgeAwardRepo badge.BadgeAwardRepo,
+	apiKeyRepo apikey.APIKeyRepo,
+	personalAccessTokenService *personalaccesstoken.Service,
 ) *UserAdminService {
 	return &UserAdminService{
-		userRepo:              userRepo,
-		userRoleRelService:    userRoleRelService,
-		authService:           authService,
-		userCommonService:     userCommonService,
-		userActivity:          userActivity,
-		siteInfoCommonService: siteInfoCommonService,
-		emailService:          emailService,
-		questionCommonRepo:    questionCommonRepo,
-		answerCommonRepo:      answerCommonRepo,
-		commentCommonRepo:     commentCommonRepo,
-		userExternalLoginRepo: userExternalLoginRepo,
-		notificationRepo:      notificationRepo,
-		pluginUserConfigRepo:  pluginUserConfigRepo,
-		badgeAwardRepo:        badgeAwardRepo,
+		userRepo:                   userRepo,
+		userRoleRelService:         userRoleRelService,
+		authService:                authService,
+		userCommonService:          userCommonService,
+		userActivity:               userActivity,
+		siteInfoCommonService:      siteInfoCommonService,
+		emailService:               emailService,
+		questionCommonRepo:         questionCommonRepo,
+		answerCommonRepo:           answerCommonRepo,
+		commentCommonRepo:          commentCommonRepo,
+		userExternalLoginRepo:      userExternalLoginRepo,
+		notificationRepo:           notificationRepo,
+		pluginUserConfigRepo:       pluginUserConfigRepo,
+		badgeAwardRepo:             badgeAwardRepo,
+		apiKeyRepo:                 apiKeyRepo,
+		personalAccessTokenService: personalAccessTokenService,
 	}
 }
 
@@ -161,6 +169,15 @@ func (us *UserAdminService) UpdateUserStatus(ctx context.Context, req *schema.Up
 	err = us.userRepo.UpdateUserStatus(ctx, userInfo.ID, userInfo.Status, userInfo.MailStatus, userInfo.EMail, suspendedUntil)
 	if err != nil {
 		return err
+	}
+	if req.IsInactive() || req.IsSuspended() || req.IsDeleted() {
+		if err := us.revokeUserAPIKeys(ctx, userInfo.ID); err != nil {
+			return err
+		}
+		us.authService.RemoveUserAllTokens(ctx, userInfo.ID)
+		if err := us.personalAccessTokenService.RevokeAll(ctx, userInfo.ID); err != nil {
+			return err
+		}
 	}
 
 	// remove all content that user created, such as question, answer, comment, etc.
@@ -227,9 +244,16 @@ func (us *UserAdminService) UpdateUserRole(ctx context.Context, req *schema.Upda
 	if err != nil {
 		return err
 	}
+	if err := us.revokeUserAPIKeys(ctx, req.UserID); err != nil {
+		return err
+	}
 
 	us.authService.RemoveUserAllTokens(ctx, req.UserID)
 	return
+}
+
+func (us *UserAdminService) revokeUserAPIKeys(ctx context.Context, userID string) error {
+	return us.apiKeyRepo.DeleteAPIKeysByUserID(ctx, userID)
 }
 
 // AddUser add user
@@ -581,8 +605,9 @@ func (us *UserAdminService) GetUserActivation(ctx context.Context, req *schema.G
 	}
 
 	data := &schema.EmailCodeContent{
-		Email:  userInfo.EMail,
-		UserID: userInfo.ID,
+		SourceType: schema.AccountActivationSourceType,
+		Email:      userInfo.EMail,
+		UserID:     userInfo.ID,
 	}
 	code := token.GenerateToken()
 	us.emailService.SaveCode(ctx, userInfo.ID, code, data.ToJSONString())
@@ -608,8 +633,9 @@ func (us *UserAdminService) SendUserActivation(ctx context.Context, req *schema.
 	}
 
 	data := &schema.EmailCodeContent{
-		Email:  userInfo.EMail,
-		UserID: userInfo.ID,
+		SourceType: schema.AccountActivationSourceType,
+		Email:      userInfo.EMail,
+		UserID:     userInfo.ID,
 	}
 	code := token.GenerateToken()
 	verifyEmailURL := fmt.Sprintf("%s/users/account-activation?code=%s", general.SiteUrl, code)

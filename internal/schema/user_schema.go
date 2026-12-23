@@ -103,6 +103,16 @@ type UserLoginResp struct {
 	SuspendedUntil int64 `json:"suspended_until"`
 }
 
+// LoginHandoffExchangeReq exchanges a short-lived authentication handoff code.
+type LoginHandoffExchangeReq struct {
+	Code string `json:"code" validate:"required,gt=0,lte=128"`
+}
+
+// LoginHandoffExchangeResp contains the access token after a successful exchange.
+type LoginHandoffExchangeResp struct {
+	AccessToken string `json:"access_token"`
+}
+
 func (r *UserLoginResp) ConvertFromUserEntity(userInfo *entity.User) {
 	_ = copier.Copy(r, userInfo)
 	r.CreatedAt = userInfo.CreatedAt.Unix()
@@ -219,12 +229,13 @@ type UserEmailLoginReq struct {
 
 // UserRegisterReq user register request
 type UserRegisterReq struct {
-	Name        string `validate:"required,gte=2,lte=30" json:"name"`
-	Email       string `validate:"required,email,gt=0,lte=500" json:"e_mail" `
-	Pass        string `validate:"required,gte=8,lte=32" json:"pass"`
-	CaptchaID   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
-	IP          string `json:"-" `
+	Name                     string `validate:"required,gte=2,lte=30" json:"name"`
+	Email                    string `validate:"required,email,gt=0,lte=500" json:"e_mail" `
+	Pass                     string `validate:"required,gte=8,lte=32" json:"pass"`
+	CaptchaID                string `json:"captcha_id"`
+	CaptchaCode              string `json:"captcha_code"`
+	IP                       string `json:"-" `
+	RequireEmailVerification bool   `json:"-"`
 }
 
 func (u *UserRegisterReq) Check() (errFields []*validator.FormErrorField, err error) {
@@ -239,12 +250,13 @@ func (u *UserRegisterReq) Check() (errFields []*validator.FormErrorField, err er
 }
 
 type UserModifyPasswordReq struct {
-	OldPass     string `validate:"omitempty,gte=8,lte=32" json:"old_pass"`
-	Pass        string `validate:"required,gte=8,lte=32" json:"pass"`
-	CaptchaID   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
-	UserID      string `json:"-"`
-	AccessToken string `json:"-"`
+	OldPass                    string `validate:"omitempty,gte=8,lte=32" json:"old_pass"`
+	Pass                       string `validate:"required,gte=8,lte=32" json:"pass"`
+	CaptchaID                  string `json:"captcha_id"`
+	CaptchaCode                string `json:"captcha_code"`
+	UserID                     string `json:"-"`
+	AccessToken                string `json:"-"`
+	RevokePersonalAccessTokens bool   `json:"revoke_personal_access_tokens"`
 }
 
 func (u *UserModifyPasswordReq) Check() (errFields []*validator.FormErrorField, err error) {

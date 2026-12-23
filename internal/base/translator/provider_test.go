@@ -17,14 +17,31 @@
  * under the License.
  */
 
-import React from 'react';
+package translator
 
-import { render, screen } from '@testing-library/react';
+import (
+	"os"
+	"path/filepath"
+	"testing"
 
-import App from './App';
+	bundles "github.com/apache/answer/i18n"
+	"github.com/segmentfault/pacman/i18n"
+	"github.com/stretchr/testify/require"
+)
 
-test('renders learn react link', () => {
-  render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
-});
+func TestNewTranslatorLoadsBundledEnglish(t *testing.T) {
+	// Reserved message keys such as "description" beside nested UI labels can
+	// make go-i18n reject the entire English bundle and panic on translation.
+	dir := t.TempDir()
+	for _, name := range []string{"en_US.yaml", "i18n.yaml"} {
+		content, err := bundles.I18n.ReadFile(name)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), content, 0o600))
+	}
+
+	tr, err := NewTranslator(&I18n{BundleDir: dir})
+	require.NoError(t, err)
+	require.NotPanics(t, func() {
+		require.Equal(t, "Email", tr.Tr(i18n.DefaultLanguage, "email"))
+	})
+}

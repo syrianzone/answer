@@ -174,14 +174,32 @@ type SitePoliciesReq struct {
 	PrivacyPolicyParsedText    string `json:"privacy_policy_parsed_text"`
 }
 
+const DefaultPATReauthenticationWindowMinutes = 60
+
 type SiteSecurityReq struct {
-	LoginRequired          bool   `json:"login_required"`
-	ExternalContentDisplay string `validate:"required,oneof=always_display ask_before_display" json:"external_content_display"`
-	CheckUpdate            bool   `validate:"omitempty,sanitizer" form:"check_update" json:"check_update"`
+	LoginRequired                    bool   `json:"login_required"`
+	ExternalContentDisplay           string `validate:"required,oneof=always_display ask_before_display" json:"external_content_display"`
+	CheckUpdate                      bool   `validate:"omitempty,sanitizer" form:"check_update" json:"check_update"`
+	PersonalAccessTokensEnabled      bool   `json:"personal_access_tokens_enabled"`
+	PATReauthenticationWindowMinutes int    `validate:"omitempty,min=5,max=120" json:"pat_reauthentication_window_minutes"`
+}
+
+func (s *SiteSecurityReq) PATReauthenticationWindow() int {
+	if s.PATReauthenticationWindowMinutes == 0 {
+		return DefaultPATReauthenticationWindowMinutes
+	}
+	return s.PATReauthenticationWindowMinutes
 }
 
 type SitePoliciesResp SitePoliciesReq
 type SiteSecurityResp SiteSecurityReq
+
+func (s *SiteSecurityResp) PATReauthenticationWindow() int {
+	if s.PATReauthenticationWindowMinutes == 0 {
+		return DefaultPATReauthenticationWindowMinutes
+	}
+	return s.PATReauthenticationWindowMinutes
+}
 
 // GetSiteLegalInfoReq site site legal request
 type GetSiteLegalInfoReq struct {
@@ -218,10 +236,20 @@ type SiteUsersReq struct {
 
 // SiteLoginReq site login request
 type SiteLoginReq struct {
-	AllowNewRegistrations   bool     `json:"allow_new_registrations"`
-	AllowEmailRegistrations bool     `json:"allow_email_registrations"`
-	AllowPasswordLogin      bool     `json:"allow_password_login"`
-	AllowEmailDomains       []string `json:"allow_email_domains"`
+	AllowNewRegistrations    bool     `json:"allow_new_registrations"`
+	AllowEmailRegistrations  bool     `json:"allow_email_registrations"`
+	AllowPasswordLogin       bool     `json:"allow_password_login"`
+	AllowEmailDomains        []string `json:"allow_email_domains"`
+	RequireEmailVerification *bool    `validate:"required" json:"require_email_verification" swaggertype:"boolean"`
+}
+
+// SiteLoginResp site login response
+type SiteLoginResp struct {
+	AllowNewRegistrations    bool     `json:"allow_new_registrations"`
+	AllowEmailRegistrations  bool     `json:"allow_email_registrations"`
+	AllowPasswordLogin       bool     `json:"allow_password_login"`
+	AllowEmailDomains        []string `json:"allow_email_domains"`
+	RequireEmailVerification bool     `json:"require_email_verification"`
 }
 
 // SiteCustomCssHTMLReq site custom css html
@@ -259,10 +287,17 @@ type AIPromptConfig struct {
 
 // SiteAIReq AI configuration request
 type SiteAIReq struct {
-	Enabled         bool              `validate:"omitempty" form:"enabled" json:"enabled"`
-	ChosenProvider  string            `validate:"omitempty,lte=50" form:"chosen_provider" json:"chosen_provider"`
-	SiteAIProviders []*SiteAIProvider `validate:"omitempty,dive" form:"ai_providers" json:"ai_providers"`
-	PromptConfig    *AIPromptConfig   `validate:"omitempty" form:"prompt_config" json:"prompt_config,omitempty"`
+	Enabled            bool              `validate:"omitempty" form:"enabled" json:"enabled"`
+	TranslationEnabled *bool             `validate:"omitempty" form:"translation_enabled" json:"translation_enabled,omitempty"`
+	ChosenProvider     string            `validate:"omitempty,lte=50" form:"chosen_provider" json:"chosen_provider"`
+	SiteAIProviders    []*SiteAIProvider `validate:"omitempty,dive" form:"ai_providers" json:"ai_providers"`
+	PromptConfig       *AIPromptConfig   `validate:"omitempty" form:"prompt_config" json:"prompt_config,omitempty"`
+}
+
+// IsTranslationEnabled defaults to true for configurations saved before the
+// translation setting was introduced.
+func (s *SiteAIResp) IsTranslationEnabled() bool {
+	return s.TranslationEnabled == nil || *s.TranslationEnabled
 }
 
 func (s *SiteAIResp) GetProvider() *SiteAIProvider {
@@ -309,9 +344,6 @@ type SiteInterfaceResp SiteInterfaceReq
 
 // SiteBrandingResp site branding response
 type SiteBrandingResp SiteBrandingReq
-
-// SiteLoginResp site login response
-type SiteLoginResp SiteLoginReq
 
 // SiteCustomCssHTMLResp site custom css html response
 type SiteCustomCssHTMLResp SiteCustomCssHTMLReq
@@ -362,24 +394,25 @@ type SiteSeoResp SiteSeoReq
 
 // SiteInfoResp get site info response
 type SiteInfoResp struct {
-	General       *SiteGeneralResp           `json:"general"`
-	Interface     *SiteInterfaceSettingsResp `json:"interface"`
-	UsersSettings *SiteUsersSettingsResp     `json:"users_settings"`
-	Branding      *SiteBrandingResp          `json:"branding"`
-	Login         *SiteLoginResp             `json:"login"`
-	Theme         *SiteThemeResp             `json:"theme"`
-	CustomCssHtml *SiteCustomCssHTMLResp     `json:"custom_css_html"`
-	SiteSeo       *SiteSeoResp               `json:"site_seo"`
-	SiteUsers     *SiteUsersResp             `json:"site_users"`
-	Advanced      *SiteAdvancedResp          `json:"site_advanced"`
-	Questions     *SiteQuestionsResp         `json:"site_questions"`
-	Tags          *SiteTagsResp              `json:"site_tags"`
-	Legal         *SiteLegalSimpleResp       `json:"site_legal"`
-	Security      *SiteSecurityResp          `json:"site_security"`
-	Version       string                     `json:"version"`
-	Revision      string                     `json:"revision"`
-	AIEnabled     bool                       `json:"ai_enabled"`
-	MCPEnabled    bool                       `json:"mcp_enabled"`
+	General              *SiteGeneralResp           `json:"general"`
+	Interface            *SiteInterfaceSettingsResp `json:"interface"`
+	UsersSettings        *SiteUsersSettingsResp     `json:"users_settings"`
+	Branding             *SiteBrandingResp          `json:"branding"`
+	Login                *SiteLoginResp             `json:"login"`
+	Theme                *SiteThemeResp             `json:"theme"`
+	CustomCssHtml        *SiteCustomCssHTMLResp     `json:"custom_css_html"`
+	SiteSeo              *SiteSeoResp               `json:"site_seo"`
+	SiteUsers            *SiteUsersResp             `json:"site_users"`
+	Advanced             *SiteAdvancedResp          `json:"site_advanced"`
+	Questions            *SiteQuestionsResp         `json:"site_questions"`
+	Tags                 *SiteTagsResp              `json:"site_tags"`
+	Legal                *SiteLegalSimpleResp       `json:"site_legal"`
+	Security             *SiteSecurityResp          `json:"site_security"`
+	Version              string                     `json:"version"`
+	Revision             string                     `json:"revision"`
+	AIEnabled            bool                       `json:"ai_enabled"`
+	AITranslationEnabled bool                       `json:"ai_translation_enabled"`
+	MCPEnabled           bool                       `json:"mcp_enabled"`
 }
 
 type TemplateSiteInfoResp struct {

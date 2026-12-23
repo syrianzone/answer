@@ -20,11 +20,12 @@
 package schema
 
 type VoteReq struct {
-	ObjectID    string `validate:"required" json:"object_id"`
-	IsCancel    bool   `validate:"omitempty" json:"is_cancel"`
-	CaptchaID   string `json:"captcha_id"`
-	CaptchaCode string `json:"captcha_code"`
-	UserID      string `json:"-"`
+	ObjectID         string `validate:"required" json:"object_id"`
+	IsCancel         bool   `validate:"omitempty" json:"is_cancel"`
+	CaptchaID        string `json:"captcha_id"`
+	CaptchaCode      string `json:"captcha_code"`
+	UserID           string `json:"-"`
+	IsAdminModerator bool   `json:"-"`
 }
 
 type VoteResp struct {
@@ -73,7 +74,11 @@ type GetVoteWithPageReq struct {
 	// page size
 	PageSize int `validate:"omitempty,min=1" form:"page_size"`
 	// user id
-	UserID string `json:"-"`
+	UserID string `json:"-" form:"-"`
+	// login user id
+	LoginUserID string `json:"-" form:"-"`
+	// is admin or moderator
+	IsAdminModerator bool `json:"-" form:"-"`
 }
 
 type GetVoteWithPageResp struct {

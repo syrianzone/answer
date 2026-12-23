@@ -36,8 +36,7 @@ import { floppyNavigation } from './floppyNavigation';
 import { isIgnoredPath, IGNORE_PATH_LIST } from './guard';
 
 const baseConfig = {
-  baseURL:
-    process.env.NODE_ENV === 'development' ? '' : process.env.REACT_APP_API_URL,
+  baseURL: import.meta.env.DEV ? '' : import.meta.env.REACT_APP_API_URL,
   timeout: 10000,
   withCredentials: true,
 };
@@ -84,10 +83,11 @@ class Request {
           data: errBody,
           config: errConfig,
         } = error.response || {};
-        const { data = {}, msg = '' } = errBody || {};
+        const { data = {}, msg = '', reason = '' } = errBody || {};
 
         const errorObject: {
           code: any;
+          reason: string;
           msg: string;
           data: any;
           // Currently only used for form errors
@@ -96,6 +96,7 @@ class Request {
           list?: any[];
         } = {
           code: status,
+          reason,
           msg,
           data,
         };
@@ -154,6 +155,13 @@ class Request {
           loggedUserInfoStore.getState().clear();
           floppyNavigation.navigateToLogin();
           return Promise.reject(false);
+        }
+
+        if (
+          status === 403 &&
+          reason.startsWith('error.personal_access_token.')
+        ) {
+          return Promise.reject(errorObject);
         }
 
         if (status === 403) {
@@ -233,7 +241,7 @@ class Request {
   public post<T = any>(
     url: string,
     data?: any,
-    config?: AxiosRequestConfig,
+    config?: ApiConfig,
   ): Promise<T> {
     return this.instance.post(url, data, config);
   }
